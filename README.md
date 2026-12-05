@@ -1,3 +1,3 @@
 # Cooking Mania
 
-Offline pixel-art cooking game for Android. Native Android shell with a bundled local game engine. Development source and Android build instructions are added in the implementation commit.
+Offline portrait pixel-art cooking game. Android Java shell with a local HTML/CSS/JS game, no Internet permission, no accounts, no external assets. Original procedural pixel sprites and synthesized audio. Build with JDK 17, Gradle 8.10.2, SDK 35: `gradle :app:assembleDebug`. Test with `node --test tests/*.test.cjs`. APK: app/build/outputs/apk/debug/app-debug.apk. Infinite shifts remix finite content. Debug builds are for sideload testing, not a production-signed Play Store release.
