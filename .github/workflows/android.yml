@@ -1,0 +1,65 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - 'tests/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Engine tests
+        run: node --test tests/*.test.cjs
+      - name: Assemble APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify APK
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk CookingMania.apk
+          sha256sum CookingMania.apk > CookingMania.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CookingMania-Android
+          path: |
+            CookingMania.apk
+            CookingMania.apk.sha256
+          if-no-files-found: error
+      - name: Publish sideload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-debug-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" CookingMania.apk CookingMania.apk.sha256 --target "$GITHUB_SHA" --title "Cooking Mania Android test build ${GITHUB_RUN_NUMBER}" --notes "Debug-signed offline Android test build. Not a Play Store release." --prerelease
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Game-Screenshots
+          path: test-results/
